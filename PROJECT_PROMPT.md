@@ -38,7 +38,7 @@ Use this file to resume work with Codex CLI or another engineering agent. It rec
 - QNX license is owner-reported as deployed. SDK not found locally; no activation was attempted. Do not distribute QNX SDK/images/license materials.
 - Python/npm dependencies are not installed and external DNS/package access failed on the last attempt. Backend/frontend full tests and frontend build are authored but were not runnable.
 - `.git` in the workspace is an empty, read-only directory. GitHub integration is available through the connected GitHub tools; use it if local Git cannot write here. Never force-push or replace remote history.
-- The GitHub repository was confirmed **public and empty** at initial connection (no branches/files/commits). Default branch is `main` and connected account has push/admin permission. Recheck current repository contents and refs before publishing; preserve any commits added since the last check. Publish a meaningful project baseline to `main`, then use `feat/qnx-safety-core` for the QNX core milestone. Do not invent history; recheck remote before every ref update.
+- GitHub repository is public. A README initialization commit and full project snapshot are published to `main`; the full snapshot commit is `07212f86f9710132baebf619a8704e0c5859c392`. The snapshot contains LICENSE, project prompt, implementation plan, backend/frontend, QNX C core/build scripts, and QNX setup docs. Key remote files were fetched back and verified. `feat/qnx-runtime-integration` was created from `main` for the next work. Preserve history and recheck refs before every update.
 - Kilo CLI 7.8.40 is installed. A read-only review was attempted with temporary state directories but timed out after 45 seconds before returning review findings; record this as unavailable review, not a pass.
 - `LICENSE` now contains Apache License 2.0 for VIGILANT-X project contributions, copyright 2026 VIGILANT-X contributors. This license does not cover QNX SDK/runtime materials. The owner authorized choosing a project license; Apache-2.0 was selected for its patent grant. QNX non-commercial licensing versus hackathon prize/submission terms remains unresolved and requires written QNX confirmation before entry or prize acceptance.
 
@@ -85,8 +85,8 @@ QNX setup notes: `tools/qnx/README.md`. Isolated Ubuntu VM launcher: `tools/qnx/
 
 ## Next actions
 
-1. Publish a meaningful baseline and license to the public GitHub `main` only after checking the current remote ref/tree; use a fast-forward commit and verify uploaded files.
-2. Create/use `feat/qnx-safety-core` from `main` and publish the bounded C engine and its host verification; do not merge/claim target success until QNX cross-compilation is verified.
+1. Continue on `feat/qnx-runtime-integration` for SDK/target integration when the existing licensed environment is exposed; use expected-SHA non-force updates.
+2. The current public main snapshot includes the bounded C engine and its host verification. Do not claim target success until QNX cross-compilation is verified.
 3. Ask the owner to expose the existing supported-host SDK/container mount if it remains unavailable; do not reinstall or request credentials.
 4. Build with QNX SDP 8.0 and run on an official QNX x86_64 QEMU image once the SDK and license-approved image are accessible. Record exact evidence.
 5. Add multi-vehicle simulation, backend/display fields for peer distance/direction/TTC/QNX runtime mode, then a 3-minute demo plan/video.
