@@ -1,0 +1,35 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #eaf0f3;
+  background: #101820;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-weight: 400;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+main { max-width: 1240px; margin: 0 auto; padding: 42px 28px; }
+.topbar { display: flex; justify-content: space-between; align-items: end; margin-bottom: 34px; }
+h1 { font-size: clamp(2rem, 4vw, 3.2rem); margin: 4px 0 0; letter-spacing: -0.045em; }
+h2 { margin: 10px 0; font-size: 1.35rem; }
+.eyebrow { color: #7ce0c3; font-size: .72rem; font-weight: 750; letter-spacing: .14em; margin: 0; }
+.muted { color: #94a4ad; font-size: .9rem; }
+.connection { display: flex; gap: 9px; align-items: center; color: #afbdc4; text-transform: capitalize; }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; background: #efbd63; }
+.connected .status-dot { background: #7ce0c3; }
+.error .status-dot { background: #ff7373; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.panel { background: #17232c; border: 1px solid #263640; border-radius: 16px; padding: 26px; min-height: 225px; }
+.boundary-panel { grid-column: 1 / -1; min-height: 0; }
+.sensor-row { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid #293942; padding: 13px 0; color: #98a9b1; font-size: .88rem; }
+.sensor-row strong { text-align: right; color: #eaf0f3; font-weight: 550; }
+.risk-value { font-size: 2rem; }
+.risk-value.low { color: #7ce0c3; }
+.risk-value.guarded { color: #f3d278; }
+.risk-value.elevated, .risk-value.high { color: #ff8981; }
+.evidence-list { margin: 24px 0 0; padding: 0; list-style: none; }
+.evidence-list li { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid #293942; padding: 12px 0; color: #aebbc1; font-size: .82rem; }
+.evidence-list li span:first-child { color: #eaf0f3; text-transform: capitalize; white-space: nowrap; }
+.boundary-note { border-left: 3px solid #7ce0c3; padding-left: 12px; color: #aebbc1; }
+@media (max-width: 720px) { main { padding: 28px 16px; } .topbar { align-items: start; flex-direction: column; gap: 20px; } .grid { grid-template-columns: 1fr; } .boundary-panel { grid-column: auto; } }
