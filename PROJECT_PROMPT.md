@@ -1,95 +1,84 @@
-# VIGILANT-X Project Control Prompt
+# VIGILANT-X — Project Handoff and Resume Prompt
 
-Use this file to resume work with Codex CLI or another engineering agent. It records the project, operating rules, current state, and next steps so the owner does not need to reconstruct context from chat.
+Use this file to resume work in a later Codex session. It records the project decisions, verified state, blockers, and next steps. Read it and `IMPLEMENTATION_PLAN.md` before editing. Preserve existing files and Git history.
 
 ## Resume prompt
 
-> Continue the existing VIGILANT-X project in `/workspace/VIGILANT-X`; do not start over or replace its architecture. Read this file, `IMPLEMENTATION_PLAN.md`, and the relevant source/docs before editing. The project is for the QNX Global Hackathon 2026, Automotive & Mobility. Keep QNX 8 as the deterministic local safety authority; never give AI direct brake, steering, or actuation authority. GPS and IMU are primary, vision is supplementary, and ML/V2V results are advisory. Inspect the actual host, repository, SDK, containers, and tests before acting. Preserve remote history, use a feature branch for each reviewable milestone, run the available tests, document any tests blocked by missing dependencies, and never claim QNX compilation/runtime without verifying it. Do not request credentials or put tokens, QNX licenses, or SDK files in the repository. Update `IMPLEMENTATION_PLAN.md` and this file as work progresses.
+> Continue the existing VIGILANT-X Automotive & Mobility hackathon project in `/workspace/VIGILANT-X`. Do not start over. Inspect the current workspace and Git status first. Keep QNX 8 as the intended deterministic local safety authority; AI/ML and V2V analysis are advisory, and the system must never command vehicle braking, steering, or actuation. GPS and IMU are primary inputs; vision is supplementary. Use relevant installed skills for architecture, security, backend, frontend, ML, testing, Git, and documentation. Preserve user changes, test each implementation, update this file and `IMPLEMENTATION_PLAN.md`, and push meaningful commits to the existing feature branch without force-pushing. Never claim QNX compilation or execution without verified `qcc` output and target evidence. Never request, store, or commit credentials, QNX license material, or proprietary SDK files.
 
-## Identity and repository
+## Project identity and architecture
 
-- Project: **VIGILANT-X**
-- Event: **QNX Global Hackathon 2026**
-- Category: **Automotive & Mobility**
-- Workspace: `/workspace/VIGILANT-X`
-- GitHub: <https://github.com/mudassir-93/VIGILANT-X>
-- QNX SDP 8.0 Perpetual Developer License, Non-Commercial Single-User: owner reports it is deployed to their myQNX account. Do not ask for credentials or license materials.
-- Primary engineer: Codex CLI. Secondary review: Kilo CLI when installed and usable.
+- Project: **VIGILANT-X**, QNX Global Hackathon 2026, Automotive & Mobility.
+- Workspace: `/workspace/VIGILANT-X`.
+- GitHub: <https://github.com/mudassir-93/VIGILANT-X>.
+- `main` is the public baseline. Active work is on `feat/qnx-runtime-integration`.
+- QNX 8 is the intended final deterministic safety authority. The current portable C engine is only host-tested; do not present it as QNX execution.
+- Python/FastAPI provides orchestration, telemetry ingestion, WebSockets, V2V analysis, and advisory risk coordination.
+- React/TypeScript provides the engineering dashboard and command center.
+- GPS and IMU are primary sensor inputs. YOLO/computer vision is supplementary.
+- The hybrid evidence chain and adaptive risk assessment are advisory. No direct brake, steering, or other actuator interface exists.
+- V2V protocol and simulation interfaces should remain modular. Current data and thresholds are simulation only.
 
-## Architecture that must remain in force
+## Current implementation
 
-1. QNX 8 is the local deterministic safety authority. It owns safety-state decisions and bounded collision-risk/TTC logic.
-2. VIGILANT-X does not directly control vehicle braking or steering. AI/ML is advisory and cannot override deterministic QNX decisions.
-3. Backend: Python + FastAPI, WebSocket telemetry, orchestration, V2X services, and advisory risk coordination.
-4. Dashboard: React + TypeScript command center for vehicle/system state, sensors, risk/TTC, V2X, AI provenance, QNX status, events, and alerts.
-5. Primary sensors are GPS and IMU. YOLO/computer vision is supplementary. V2V uses a modular vehicle-message interface suitable for simulated peers and later compatible devices.
-6. AI design: hybrid specialized agents, an ordered evidence chain, and bounded adaptive risk assessment. Model output stays advisory.
-7. Clearly label host mocks and QEMU as simulation. Do not claim hardware, sensor, real-time, or QNX execution without evidence.
+- `qnx/`: bounded C collision-risk/TTC safety core, fixed-size inputs, host tests, host self-test, Makefile, guarded QNX build script. It does no network/device I/O or actuation.
+- `backend/`: FastAPI health, telemetry, vehicle/event endpoints, WebSocket fleet snapshots, bounded in-memory telemetry registry, GPS/IMU/V2V schemas, closest-approach/TTC risk evidence, mock safety adapter, synthetic advisory model, and two-vehicle crossing demo.
+- `frontend/`: React/TypeScript live dashboard, vehicle/sensor/V2V/risk/event displays, snapshot validation, reconnect behavior, and component tests.
+- `.github/workflows/ci.yml`: backend tests, frontend test/build/audit, and portable C host checks.
+- `LICENSE`: Apache-2.0 applies to VIGILANT-X project source only; it does not license QNX materials.
+- `tools/qnx/`: QEMU VM launcher and QNX setup guidance. Machine-specific VM/download artifacts are ignored and are not GitHub deliverables.
+- `IMPLEMENTATION_PLAN.md`: original architecture/decisions and chronological execution record.
 
-## Current implementation and environment (last inspected: 2026-12-13)
+## Verified state and recovery findings (2026-12-13)
 
-- Existing files include the FastAPI service, bounded sensor/V2V schemas, mock QNX adapter, advisory risk chain, synthetic ML artifact/trainer, multi-vehicle scenario, WebSocket fleet/event registry, React/TypeScript command center, QNX portable C safety core and host tests, CI, official Ubuntu 24.04 VM launcher, docs, and Apache-2.0 project license.
-- The backend accepts multiple vehicle frames, publishes fleet snapshots over WebSocket, records bounded in-memory events, calculates V2V closest-approach/TTC evidence, and runs a synthetic two-vehicle intersection demo. Storage is volatile and local to one process. Authentication, production V2X security/protocols, hardware integration, and real trained data remain incomplete.
-- The new `qnx/` core performs bounded GPS/IMU/V2V freshness and range checks, CPA/collision-radius TTC analysis, and clear/caution/warning/imminent state classification. It performs no heap allocation, I/O, networking, or vehicle actuation. Its 10 host tests and host self-test pass. The output explicitly says `runtime=host-simulation qnx_execution=false`; this is not a QNX build or run.
-- V2V risk analysis filters unauthenticated, stale (>1 s relative to frame time), future-dated, and incomparable timezone-naive/aware peer observations. Freshness/collision thresholds remain provisional simulation values. The synthetic logistic-regression artifact is advisory-only, trained on synthetic data; metrics do not establish road safety performance.
-- No `qcc`, `QNX_HOST`, `QNX_TARGET`, `qnxsdp-env.sh`, `mkqnximage`, SDK mount, or QNX image was found in the workspace/common SDK paths. The QNX build script is present and correctly stops when the SDK environment is unavailable.
-- Docker daemon access is available, but there are no containers or images, so no SDK container/mount is present.
-- Host: x86_64 Ubuntu 26.04.1, 4 vCPU, 8 GiB RAM. QNX SDP 8.0.6 documentation lists Ubuntu 22.04/24.04 and RHEL 9 supported host versions. Do not install onto Ubuntu 26.04.
-- QEMU 10.2.1 is installed; `pc-q35-10.2` and TCG were verified. `/dev/kvm` is absent. A QEMU TCG control-process smoke test passed, but no guest image was booted.
-- QNX license is owner-reported as deployed. SDK not found locally; no activation was attempted. Do not distribute QNX SDK/images/license materials.
-- Python and npm dependencies were installed for validation. Latest local checks: backend 24 passed; frontend 2 passed, production build succeeded, and npm audit reported zero vulnerabilities. The demo was exercised over a local WebSocket. See the latest execution record in IMPLEMENTATION_PLAN.md.
-- Git metadata is writable in the workspace. The public GitHub repo has `main` and active `feat/qnx-runtime-integration`; this milestone is pushed as `a35a454`. Check status and remote before future work, preserve remote history, and never force-push.
-- GitHub repository is public. A README initialization commit and full project snapshot are published to `main`; the full snapshot commit is `07212f86f9710132baebf619a8704e0c5859c392`. The snapshot contains LICENSE, project prompt, implementation plan, backend/frontend, QNX C core/build scripts, and QNX setup docs. Key remote files were fetched back and verified. `feat/qnx-runtime-integration` was created from `main` for the next work. Preserve history and recheck refs before every update.
-- Kilo CLI 7.8.40 is installed. A read-only review was attempted with temporary state directories but timed out after 45 seconds before returning review findings; record this as unavailable review, not a pass.
-- `LICENSE` now contains Apache License 2.0 for VIGILANT-X project contributions, copyright 2026 VIGILANT-X contributors. This license does not cover QNX SDK/runtime materials. The owner authorized choosing a project license; Apache-2.0 was selected for its patent grant. QNX non-commercial licensing versus hackathon prize/submission terms remains unresolved and requires written QNX confirmation before entry or prize acceptance.
+- Current host: Ubuntu 26.04.1 x86_64, 4 vCPU, 8 GiB RAM. This is outside QNX SDP 8.0.6's supported host list; do not install QNX SDP on this host.
+- QEMU 10.2.1 is installed. `pc-q35-10.2` and TCG work; `/dev/kvm` is unavailable. The launcher uses TCG, 2 vCPUs, 4 GiB RAM, `-cpu max`, and Virtio display. A QMP startup/shutdown smoke check passed; this did not boot an OS.
+- Docker daemon is accessible and has no containers or images.
+- No `qcc`, `qnxsdp-env.sh`, `QNX_HOST`, `QNX_TARGET`, QNX Software Center, or QNX target image was found. `make -C qnx qnx-build` fails closed with the explicit SDK-environment-not-found message. No QNX build or runtime has been verified.
+- The owner reports a QNX SDP 8.0 Perpetual Developer Non-Commercial Single-User license in their myQNX account. Any authentication or license acceptance must be done by the owner in the official QNX Software Center. Do not ask them to send secrets or license keys.
+- This sandbox contains ignored Ubuntu setup/download artifacts. `qemu-img info` showed the 64 GiB qcow2 VM disk is blank (only 196 KiB allocated); no Ubuntu VM has been installed. The Ubuntu server cloud image is only a generic Ubuntu image, not QNX. No SDK or QNX work is inside these artifacts.
+- Git branches and reflog were inspected; GitHub has `main` and `feat/qnx-runtime-integration`, with no additional QNX-work branch. No QNX installation/build artifacts or recoverable QNX implementation commits were found in the workspace or Git history. The earlier QNX work the owner remembers from another sandbox is not accessible here; recover it from that still-available sandbox/session or an exported copy if possible. Do not claim it was recovered.
+- Latest pushed commit: `ab6ee25` (`chore(qemu): tune Ubuntu guest for TCG`) on `feat/qnx-runtime-integration`. The local branch matched `origin/feat/qnx-runtime-integration` and was clean at the last check. `main` remains at the public baseline; do not merge it without the owner's direction.
+- Project milestone commits on the feature branch include `a35a454` (multi-vehicle collision demo), `5635e1d` (documentation/status), and `ab6ee25` (QEMU launcher tuning).
 
-## QNX hackathon requirements
+## Tests and demo
 
-- QNX-specific source and build instructions must show a genuine QNX 8.0 target build/run. Host GCC checks are useful but are not QNX evidence.
-- Document exact SDP version, compiler/target variant, headers/libs, target image, build command, run target, and logs when verified.
-- No target SDK, license files, target image, activation material, or private environment files belong in Git.
-- Use the official QNX Software Center / QNX downloads only. If the existing SDK is unavailable, ask the owner to expose its supported-host VM or Docker SDK mount; do not reinstall if a persistent installation is available.
-- Official hackathon rules require a public code repo with a detectable open-source license; QNX 8.0 build/run evidence; build instructions; and a public demo video under 3 minutes. Check exact event/category requirements again before submission.
+- Backend: 24 pytest tests passed; Python compileall passed. One upstream Starlette/httpx deprecation warning was reported.
+- Frontend: 2 Vitest tests passed; TypeScript/Vite production build passed; `npm audit --audit-level=moderate` found 0 vulnerabilities.
+- Portable C engine: 10 host tests and host self-test passed. Output explicitly labels `runtime=host-simulation` and `qnx_execution=false`.
+- End-to-end local demo ran two simulated vehicles through FastAPI WebSocket telemetry for 18 frames. Advisory risk increased as TTC fell to zero; API reported `adapter_mode=mock` and `qnx_execution=false`. No real sensors, QNX target, or vehicle actuation were involved.
+- Python dependency audit was not run. CI workflow YAML was not independently parsed in the previous session; GitHub Actions should be checked after its push run.
+- Re-run tests after changing code; the above results describe the prior verified commit, not future changes.
 
-## Branch and commit workflow
+## QNX requirements and next actions
 
-- `main`: public baseline. `feat/qnx-runtime-integration`: active reviewable development branch.
-- `feat/<milestone>`: active feature work; first planned branch is `feat/qnx-safety-core`.
-- Keep commits scoped and meaningful, e.g. `docs: publish project baseline`, `feat(qnx): add bounded collision risk core`, `test(qnx): cover TTC and stale sensor cases`.
-- Before creating/updating a remote ref, inspect its current SHA and use a fast-forward/expected-SHA update. Never force-push.
-- Local Git is writable. Use normal fast-forward pushes only; never overwrite remote history.
+1. If the old sandbox/session still exists, retrieve its QNX source, logs, and build artifacts from there; inspect them before merging. Otherwise continue from current tracked code without implying that missing work was recovered.
+2. Use an isolated supported Ubuntu 24.04 x86_64 environment. The official Ubuntu ISO/VM artifacts are local ignored files and may disappear when a sandbox ends; the launcher/docs are tracked. Do not commit Ubuntu images, proprietary SDK files, QNX license materials, or credentials.
+3. The owner must install/use the official QNX Software Center and complete myQNX authentication/license prompts personally. Use only official QNX downloads.
+4. Verify the actual SDP version, `qnxsdp-env.sh`, `QNX_HOST`, `QNX_TARGET`, `qcc -V`, target utilities, headers/libraries, target architecture, and `mkqnximage` before claiming SDK setup.
+5. Cross-compile the existing C safety core with QNX `qcc`, then generate and boot an official QNX x86_64 QEMU image where feasible. Keep host simulation separate from QNX evidence. TCG is slow and provides no production timing or safety-certification evidence.
+6. Continue backend/dashboard/V2V work with tests. Current backend storage is volatile and local-process only; production authentication, durable storage, secure radio interoperability, real sensor integration, and ML trained/validated on real data remain incomplete.
+7. Before hackathon submission, verify the current event rules and obtain written QNX clarification on non-commercial-license compatibility with the event/prizes. A public under-three-minute demo video and genuine QNX build/run evidence are still outstanding.
+8. Update this file and `IMPLEMENTATION_PLAN.md`, commit meaningful milestones, and push normally to `feat/qnx-runtime-integration`. Never force-push or include ignored setup artifacts.
 
-## Run commands
-
-Backend, after dependencies can be installed:
+## Useful commands
 
 ```bash
+# Backend
 cd backend
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -e '.[dev]'
-pytest
-uvicorn vigilant_x.main:app --reload
-```
+.venv/bin/python -m pytest -q tests
 
-Frontend, after npm dependencies are available:
-
-```bash
+# Frontend
 cd frontend
-npm install
-npm test
-npm run build
-npm run dev
+npm test && npm run build && npm audit --audit-level=moderate
+
+# Portable C core (host only)
+cd ..
+make -C qnx clean host-test host-self-test
+
+# QNX build only after verifying a real SDK installation
+QNX_ENV_SCRIPT=/absolute/path/to/qnxsdp-env.sh make -C qnx qnx-build
+
+# VM launcher; the owner must complete interactive OS installation and QNX account actions
+tools/qnx/run-ubuntu-24.04-vm.sh install
 ```
-
-QNX setup notes: `tools/qnx/README.md`. Isolated Ubuntu VM launcher: `tools/qnx/run-ubuntu-24.04-vm.sh`. Run QNX commands only after the SDK and target are detected.
-
-## Next actions
-
-1. Install Ubuntu 24.04 in the isolated QEMU guest if an interactive VNC display is available; owner performs QNX Software Center authentication and license acceptance personally.
-2. Verify the actual qnxsdp-env.sh, QNX_HOST, QNX_TARGET, qcc -V, target utilities, and mkqnximage; then cross-compile the existing safety core and record genuine output. No QNX target result is verified yet.
-3. Build and boot the generated QNX x86_64 QEMU image if licensed SDK access allows; document TCG limits and retain logs.
-4. Add durable storage and authenticated production V2X transport before any non-local deployment.
-5. Prepare a sub-3-minute demo video with genuine QNX evidence.
-6. Obtain written QNX clarification on non-commercial license compatibility with hackathon submission/prize terms before asserting eligibility.
-7. Update this prompt, IMPLEMENTATION_PLAN.md, README, and GitHub commits after each verified milestone.

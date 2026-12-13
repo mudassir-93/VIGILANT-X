@@ -6,7 +6,7 @@
 - No `qcc`, `QNX_HOST`, `QNX_TARGET`, `qnxsdp-env.sh`, `mkqnximage`, SDK directory, or target image was found in the workspace or common SDK paths.
 - The owner reports that the QNX SDP 8.0 Perpetual Developer License (Non-Commercial Single-User) is deployed to their myQNX account. This environment cannot inspect that account, and no activation was attempted.
 - Docker is installed and its daemon is reachable, but inspection found no containers or images; there is no SDK container or mount available here.
-- The official Ubuntu 24.04.5.1 Desktop AMD64 ISO is downloaded at the ignored path `tools/qnx/ubuntu-24.04/ubuntu-24.04-desktop-amd64.iso`. Its SHA256 was verified against Ubuntu's official `SHA256SUMS`: `4da4a0c9035da8e68a59a838674f403f0a54472c78a83b4fb7f78d03588f85a7`.
+- Ubuntu download and VM artifacts are machine-local, ignored by Git, and are not included in this repository. They may disappear when the sandbox is reset. Obtain any required Ubuntu image from the official release page and verify its checksum there.
 - QEMU and TCG are available, but the Ubuntu guest has not been installed or booted. This 4-vCPU host has no `/dev/kvm`, so guest operation will use slow software emulation.
 - Official QNX documentation says QEMU + x86_64 is supported for generated virtual images on Ubuntu hosts. It uses `mkqnximage`; QNX images must come from a licensed QNX installation.
 - Do not reinstall or duplicate an existing SDK. First expose the existing supported-host install or SDK container to this workspace. No credentials or license materials are needed in source control.
@@ -17,12 +17,13 @@ The prototype C core now lives in [`../../qnx/`](../../qnx/), with host tests an
 
 ## Isolated Ubuntu 24.04 VM
 
-The launcher uses QEMU 10.2.1's versioned `pc-q35-10.2` machine, TCG software emulation, 2 vCPUs, 4 GiB RAM, a sparse 64 GiB qcow2 disk, user networking, and localhost-only VNC/SSH forwarding. It does not require KVM. The official ISO is present, but the VM has not been installed or booted yet.
+The launcher uses QEMU 10.2.1's versioned `pc-q35-10.2` machine, TCG software emulation, `-cpu max`, 2 vCPUs, 4 GiB RAM, Virtio display, a sparse 64 GiB qcow2 disk, user networking, and localhost-only VNC/SSH forwarding. It does not require KVM. The VM has not been installed or booted. The launcher requires an Ubuntu installer image at its configured path; the image itself is not tracked.
 
-1. Start the installer with `tools/qnx/run-ubuntu-24.04-vm.sh install`.
-2. Connect a VNC client to `127.0.0.1:5901` on the QEMU host, install Ubuntu Desktop, and shut the guest down after installation.
-3. Start the installed guest with `tools/qnx/run-ubuntu-24.04-vm.sh run`. The guest SSH port is forwarded to `127.0.0.1:2224` after OpenSSH Server is installed in the guest.
-4. In the guest, download the Linux QNX Software Center only from the official [QNX Download Center](https://www.qnx.com/download/), then install it according to QNX's installation note. The owner must sign in with their own myQNX account and complete any license acceptance/activation in the official client. No credentials or keys should be sent to the engineering agent. Install QNX SDP 8.0.6 as a new baseline with the Conservative update policy.
+1. Download the Ubuntu 24.04 Desktop AMD64 installer from [Ubuntu's official release page](https://releases.ubuntu.com/24.04/), verify its SHA256 against the official checksum list, and place it at the path expected by the launcher (or set `UBUNTU_2404_ISO`).
+2. Start the installer with `tools/qnx/run-ubuntu-24.04-vm.sh install`.
+3. Connect a VNC client to `127.0.0.1:5901` on the QEMU host, install Ubuntu Desktop, and shut the guest down after installation.
+4. Start the installed guest with `tools/qnx/run-ubuntu-24.04-vm.sh run`. The guest SSH port is forwarded to `127.0.0.1:2224` after OpenSSH Server is installed in the guest.
+5. In the guest, download the Linux QNX Software Center only from the official [QNX Download Center](https://www.qnx.com/download/), then install it according to QNX's installation note. The owner must sign in with their own myQNX account and complete any license acceptance/activation in the official client. No credentials or keys should be sent to the engineering agent. Install QNX SDP 8.0.6 as a new baseline with the Conservative update policy.
 
 QEMU runs with TCG here and will be substantially slower than hardware acceleration. The QNX Software Center and toolchain workload may be slow within the 4 GiB/2-vCPU guest. If the guest is unusable, use an approved dedicated Ubuntu 24.04 x86_64 host; do not move the SDK install to the unsupported Ubuntu 26.04 host.
 
