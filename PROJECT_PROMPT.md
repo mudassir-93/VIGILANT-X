@@ -31,6 +31,7 @@ Use this file to resume work with Codex CLI or another engineering agent. It rec
 - Existing files: `backend/` FastAPI scaffold, schemas, mock QNX adapter, advisory risk chain, disabled ML port, tests; `frontend/` React/TypeScript dashboard and test; `qnx/` bounded C safety core, host tests, self-test executable, Makefile, and QNX build script; `tools/qnx/` Ubuntu 24.04 VM launcher and official setup notes; `README.md`; `IMPLEMENTATION_PLAN.md`; `LICENSE` (Apache-2.0).
 - The backend currently handles a single vehicle frame at a time. Multi-vehicle scenario orchestration, durable event storage, authentication, production V2X security/protocols, and actual model inference are incomplete.
 - The new `qnx/` core performs bounded GPS/IMU/V2V freshness and range checks, CPA/collision-radius TTC analysis, and clear/caution/warning/imminent state classification. It performs no heap allocation, I/O, networking, or vehicle actuation. Its 10 host tests and host self-test pass. The output explicitly says `runtime=host-simulation qnx_execution=false`; this is not a QNX build or run.
+- On `feat/qnx-runtime-integration`, the FastAPI advisory V2V agent now filters unauthenticated, stale (>1 s relative to frame time), future-dated, and incomparable timezone-naive/aware peer observations. This is a provisional simulation freshness limit; production clock trust and threshold approval remain open. Added stale/future tests; `compileall` passed, but pytest is unavailable so these tests have not run.
 - No `qcc`, `QNX_HOST`, `QNX_TARGET`, `qnxsdp-env.sh`, `mkqnximage`, SDK mount, or QNX image was found in the workspace/common SDK paths. The QNX build script is present and correctly stops when the SDK environment is unavailable.
 - Docker CLI exists, but Docker API access is denied in this session. QNX-in-Docker inspection/build is blocked until the daemon or SDK mount is exposed.
 - Host: x86_64 Ubuntu 26.04.1, 4 vCPU, 8 GiB RAM. QNX SDP 8.0.6 documentation lists Ubuntu 22.04/24.04 and RHEL 9 supported host versions. Do not install onto Ubuntu 26.04.
@@ -85,8 +86,8 @@ QNX setup notes: `tools/qnx/README.md`. Isolated Ubuntu VM launcher: `tools/qnx/
 
 ## Next actions
 
-1. Continue on `feat/qnx-runtime-integration` for SDK/target integration when the existing licensed environment is exposed; use expected-SHA non-force updates.
-2. The current public main snapshot includes the bounded C engine and its host verification. Do not claim target success until QNX cross-compilation is verified.
+1. Continue on `feat/qnx-runtime-integration` for V2V/scenario work and SDK/target integration when the existing licensed environment is exposed; use expected-SHA non-force updates.
+2. The current public main snapshot includes the bounded C engine and its host verification. The feature branch includes follow-on V2V freshness filtering. Do not claim target success until QNX cross-compilation is verified.
 3. Ask the owner to expose the existing supported-host SDK/container mount if it remains unavailable; do not reinstall or request credentials.
 4. Build with QNX SDP 8.0 and run on an official QNX x86_64 QEMU image once the SDK and license-approved image are accessible. Record exact evidence.
 5. Add multi-vehicle simulation, backend/display fields for peer distance/direction/TTC/QNX runtime mode, then a 3-minute demo plan/video.
