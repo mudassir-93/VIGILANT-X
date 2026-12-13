@@ -13,6 +13,9 @@ from vigilant_x.schemas import (
 from vigilant_x.ml import MachineLearningRiskAgent
 
 
+MAX_V2V_AGE_SECONDS = 1.0
+
+
 class RiskAgent(Protocol):
     name: str
 
@@ -86,7 +89,17 @@ class V2VProximityAgent:
     name = "v2v_proximity"
 
     def assess(self, frame: SensorFrame) -> RiskEvidence | None:
-        peers = [peer for peer in frame.v2v_peers if peer.authenticated]
+        peers = []
+        for peer in frame.v2v_peers:
+            if not peer.authenticated:
+                continue
+            try:
+                age_seconds = (frame.observed_at - peer.observed_at).total_seconds()
+            except TypeError:
+                # Mixed naive/aware timestamps cannot be compared safely.
+                continue
+            if 0.0 <= age_seconds <= MAX_V2V_AGE_SECONDS:
+                peers.append(peer)
         if not peers:
             return None
         own = frame.gps
