@@ -1,6 +1,7 @@
 """Deterministic advisory risk chain with explicit source provenance."""
 
-from math import asin, cos, radians, sin, sqrt
+from datetime import datetime
+from math import asin, cos, isfinite, radians, sin, sqrt
 from collections import OrderedDict, deque
 from typing import Deque, Protocol
 
@@ -14,6 +15,10 @@ from vigilant_x.ml import MachineLearningRiskAgent
 
 
 MAX_V2V_AGE_SECONDS = 1.0
+MAX_GPS_AGE_SECONDS = 1.0
+MAX_IMU_AGE_SECONDS = 0.25
+COLLISION_RADIUS_M = 4.0
+TTC_HORIZON_SECONDS = 8.0
 
 
 class RiskAgent(Protocol):
@@ -60,6 +65,9 @@ class GpsQualityAgent:
         gps = frame.gps
         if not gps.valid:
             return RiskEvidence(source=self.name, score=0.8, explanation="GPS fix marked invalid")
+        age = _age_seconds(frame.observed_at, gps.observed_at)
+        if age is None or age < 0.0 or age > MAX_GPS_AGE_SECONDS:
+            return RiskEvidence(source=self.name, score=0.8, explanation="GPS fix is stale or has an invalid timestamp")
         score = min(gps.accuracy_m / 50.0, 0.8)
         return RiskEvidence(
             source=self.name,
@@ -73,8 +81,9 @@ class ImuDynamicsAgent:
 
     def assess(self, frame: SensorFrame) -> RiskEvidence:
         imu = frame.imu
-        if not imu.valid:
-            return RiskEvidence(source=self.name, score=0.8, explanation="IMU sample marked invalid")
+        age = _age_seconds(frame.observed_at, imu.observed_at)
+        if not imu.valid or age is None or age < 0.0 or age > MAX_IMU_AGE_SECONDS:
+            return RiskEvidence(source=self.name, score=0.8, explanation="IMU sample is invalid or stale")
         lateral = abs(imu.acceleration_y_mps2)
         yaw_rate = abs(imu.angular_rate_z_rps)
         score = min(max(lateral / 12.0, yaw_rate / 2.5), 1.0)
@@ -93,18 +102,16 @@ class V2VProximityAgent:
         for peer in frame.v2v_peers:
             if not peer.authenticated:
                 continue
-            try:
-                age_seconds = (frame.observed_at - peer.observed_at).total_seconds()
-            except TypeError:
-                # Mixed naive/aware timestamps cannot be compared safely.
-                continue
-            if 0.0 <= age_seconds <= MAX_V2V_AGE_SECONDS:
+            age_seconds = _age_seconds(frame.observed_at, peer.observed_at)
+            if age_seconds is not None and 0.0 <= age_seconds <= MAX_V2V_AGE_SECONDS:
                 peers.append(peer)
-        if not peers:
+        if not peers or not frame.gps.valid:
             return None
         own = frame.gps
-        collision_scores: list[float] = []
         nearest_ttc: float | None = None
+        nearest_distance: float | None = None
+        closest_approach: float | None = None
+        highest_score = 0.0
         for peer in peers:
             distance = _distance_m(
                 own.latitude_deg,
@@ -112,8 +119,7 @@ class V2VProximityAgent:
                 peer.latitude_deg,
                 peer.longitude_deg,
             )
-            closing_speed = _closing_speed_mps(
-                distance,
+            ttc, miss_distance = _collision_entry_metrics(
                 own.speed_mps,
                 own.course_deg,
                 peer.speed_mps,
@@ -122,22 +128,26 @@ class V2VProximityAgent:
                 own.longitude_deg,
                 peer.latitude_deg,
                 peer.longitude_deg,
+                COLLISION_RADIUS_M,
             )
-            if closing_speed <= 0:
-                collision_scores.append(0.0)
+            nearest_distance = distance if nearest_distance is None else min(nearest_distance, distance)
+            if ttc is None or ttc > TTC_HORIZON_SECONDS:
                 continue
-            ttc = distance / closing_speed
-            nearest_ttc = ttc if nearest_ttc is None else min(nearest_ttc, ttc)
-            collision_scores.append(max(0.0, min(1.0, (8.0 - ttc) / 8.0)))
-        score = max(collision_scores, default=0.0)
+            if nearest_ttc is None or ttc < nearest_ttc:
+                nearest_ttc = ttc
+                closest_approach = miss_distance
+            highest_score = max(highest_score, max(0.0, min(1.0, 1.0 - ttc / TTC_HORIZON_SECONDS)))
         return RiskEvidence(
             source=self.name,
-            score=score,
+            score=highest_score,
             explanation=(
                 f"{len(peers)} authenticated peer(s); estimated closest time-to-contact "
                 f"{nearest_ttc:.1f} s" if nearest_ttc is not None else
-                f"{len(peers)} authenticated peer(s); no closing trajectory estimated"
+                f"{len(peers)} authenticated fresh peer(s); no collision trajectory within {TTC_HORIZON_SECONDS:.0f} s"
             ),
+            time_to_collision_s=nearest_ttc,
+            distance_m=nearest_distance,
+            closest_approach_m=closest_approach,
         )
 
 
@@ -212,8 +222,14 @@ def _distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * earth_radius_m * asin(sqrt(min(1.0, hav)))
 
 
-def _closing_speed_mps(
-    distance_m: float,
+def _age_seconds(reference: datetime, observed: datetime) -> float | None:
+    try:
+        return (reference - observed).total_seconds()
+    except (TypeError, AttributeError):
+        return None
+
+
+def _collision_entry_metrics(
     own_speed_mps: float,
     own_course_deg: float,
     peer_speed_mps: float,
@@ -222,16 +238,40 @@ def _closing_speed_mps(
     own_lon_deg: float,
     peer_lat_deg: float,
     peer_lon_deg: float,
-) -> float:
-    if distance_m <= 0.01:
-        return 0.0
-    # Local tangent-plane approximation, with course measured clockwise from north.
+    collision_radius_m: float,
+) -> tuple[float | None, float]:
+    """Return first collision-radius entry time and CPA miss distance for advisory use."""
     mean_lat = radians((own_lat_deg + peer_lat_deg) / 2)
-    east = radians(peer_lon_deg - own_lon_deg) * 6_371_000.0 * cos(mean_lat)
-    north = radians(peer_lat_deg - own_lat_deg) * 6_371_000.0
+    position_east = radians(peer_lon_deg - own_lon_deg) * 6_371_000.0 * cos(mean_lat)
+    position_north = radians(peer_lat_deg - own_lat_deg) * 6_371_000.0
     own_east = own_speed_mps * sin(radians(own_course_deg))
     own_north = own_speed_mps * cos(radians(own_course_deg))
     peer_east = peer_speed_mps * sin(radians(peer_course_deg))
     peer_north = peer_speed_mps * cos(radians(peer_course_deg))
-    relative_velocity_toward_peer = ((peer_east - own_east) * east + (peer_north - own_north) * north) / distance_m
-    return -relative_velocity_toward_peer
+    velocity_east = peer_east - own_east
+    velocity_north = peer_north - own_north
+    distance_squared = position_east**2 + position_north**2
+    radius_squared = collision_radius_m**2
+    if distance_squared <= radius_squared:
+        return 0.0, sqrt(distance_squared)
+
+    velocity_squared = velocity_east**2 + velocity_north**2
+    if velocity_squared < 1e-8:
+        return None, sqrt(distance_squared)
+    position_velocity = position_east * velocity_east + position_north * velocity_north
+    closest_time = -position_velocity / velocity_squared
+    if closest_time < 0.0:
+        return None, sqrt(distance_squared)
+    miss_east = position_east + velocity_east * closest_time
+    miss_north = position_north + velocity_north * closest_time
+    miss_distance = sqrt(miss_east**2 + miss_north**2)
+    if not isfinite(miss_distance) or miss_distance > collision_radius_m:
+        return None, miss_distance
+
+    discriminant = position_velocity**2 - velocity_squared * (distance_squared - radius_squared)
+    if discriminant < 0.0:
+        return None, miss_distance
+    entry_time = (-position_velocity - sqrt(discriminant)) / velocity_squared
+    if entry_time < 0.0 or not isfinite(entry_time):
+        return None, miss_distance
+    return entry_time, miss_distance

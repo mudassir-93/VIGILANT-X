@@ -1,6 +1,6 @@
 # VIGILANT-X Implementation Plan
 
-**Status:** Planning baseline plus Execution Phase 1 foundation; QNX installation and runtime test blockers are recorded in Section 12.
+**Status:** Active implementation. Backend, dashboard, synthetic demo/ML, CI, and host-side QNX core are implemented and locally verified. QNX SDP compilation/guest boot remain blocked at the supported-host and QNX Software Center access gate. See the latest execution record in Section 14.
 
 ## 1. Discovery findings and constraints
 
@@ -265,3 +265,48 @@ Milestones are ordered by dependency, not calendar duration. Estimate after M0 e
 - On `feat/qnx-runtime-integration`, the advisory FastAPI V2V agent now excludes unauthenticated peers, peer timestamps more than one second behind the frame timestamp, future timestamps, and timestamps that cannot be compared because one is timezone-aware and the other is naive. The one-second limit is a provisional simulation policy, not a production or safety-certified threshold.
 - Added backend tests for stale and future peer timestamps. `python3 -m compileall -q backend/src backend/tests` passed. `python3 -m pytest` was attempted but could not start because pytest is not installed (`No module named pytest`); prior package/DNS access remains unavailable. The tests are authored, not passing evidence.
 - This backend filter is advisory. The QNX C core separately has fixed-size age limits for V2V records. Production protocol authentication, clock trust/synchronization, and safety-approved freshness limits remain open.
+
+## 14. Execution Phase 2 — integrated development prototype (2026-12-13)
+
+This record supersedes environment and test availability statements in the earlier phase notes; those remain as historical context for the initial session.
+
+### Architecture and source work
+
+- Preserved the established architecture and safety boundary. `MockSafetyEngineAdapter` reports `qnx_execution=false`; QNX execution is now an explicit adapter/runtime field so a future verified adapter can report its mode without treating the mock as QNX.
+- Backend now has a bounded in-memory fleet registry (64 latest vehicles, 256 retained events), monotonic sequence/replay rejection, REST fleet and event endpoints, timezone-aware timestamps, sensor freshness checks, and bounded fan-out queues that discard old snapshots for slow dashboard consumers.
+- WebSocket telemetry broadcasts fleet snapshots to all dashboard clients. V2V advisory risk now projects relative motion through a collision radius and reports distance, TTC, and miss distance. It filters unauthenticated, stale, future-dated, and malformed-age peer data; provisional timing/radius limits remain non-safety thresholds.
+- Added deterministic `VX-NORTH` / `VX-EAST` crossing scenario at `backend/src/vigilant_x/demo.py` and runnable producer at `backend/scripts/run_demo.py`. In the live local run, both vehicles' TTC fell from 3.89 seconds to 0.00 seconds as advisory risk increased. The scenario is synthetic and reported `qnx_execution=false` throughout.
+- Added an offline, reproducible pure-Python logistic trainer and tracked artifact at `backend/models/synthetic-risk-v1.json`. It has 480 synthetic training and 120 synthetic validation examples (0.883 validation accuracy; 0.090 Brier score against the synthetic threshold rubric). It uses no real vehicle or crash dataset and remains advisory; these metrics do not indicate real-world collision prediction quality.
+- Expanded the React command center to show fleet count, trusted V2V links, per-vehicle position/speed/direction, GPS/IMU age and quality, V2V distance, risk/TTC, system/QNX runtime label, recent telemetry event window, and risk evidence. WebSocket reconnect uses bounded exponential backoff.
+- Added GitHub Actions jobs for backend tests, dashboard tests/build/audit, and portable C host tests. Updated Vitest from vulnerable 3.x to 5.1.2 and added `frontend/package-lock.json`.
+- Added/updated the following verification coverage: V2V CPA false-positive case, stale sensor and timestamp behavior, bounded fleet registry/sequence rejection, multi-client WebSocket broadcast, deterministic crossing scenario, synthetic model training, dashboard rendering/reconnect.
+
+### Environment and QNX boundary
+
+- Current host is still Ubuntu 26.04.1 x86_64, 4 vCPU, 8 GiB RAM; it is not a QNX SDP 8.0.6 supported host. `qcc`, `QNX_HOST`, `QNX_TARGET`, `qnxsdp-env.sh`, `mkqnximage`, SDK files, and QNX target images are absent. Docker daemon is now reachable but reports zero containers and zero images, so no SDK container is available to inspect.
+- QEMU 10.2.1 supports `pc-q35-10.2` and software TCG here; `/dev/kvm` is absent. The official Ubuntu 24.04.5.1 Desktop AMD64 ISO was downloaded to the ignored VM directory and its SHA256 matched Ubuntu's published `SHA256SUMS`. It is **not yet installed or booted**. The Ubuntu 24.04 VM launcher remains the isolated supported-host path; no QNX installation was attempted on Ubuntu 26.04.
+- Official QNX SDP 8.0.6 notes list Ubuntu Desktop 24.04 and 22.04 / RHEL 9 as supported hosts, require QNX Software Center 2.0.4 or later, and say 8.0.6 must be installed as a new baseline. Official `mkqnximage` supports QEMU x86_64 on Ubuntu. QNX Software Center access requires the owner's registered account and manual license/account action; no password, token, key, or license file is requested or stored. After the owner completes that step inside the supported environment, verify `qcc`, target variants, headers, environment, compiler version, generated image, and guest self-test. Until then, QNX build/runtime remains unverified.
+- Owner reports a QNX SDP 8.0 perpetual non-commercial single-user license is deployed. Current QNX terms describe non-commercial development/demonstrations, while event rules require third-party license compliance and explicitly instruct entrants to request written clarification when a term may be ambiguous. Because the hackathon advertises cash prizes, get written clarification from the organizer/QNX before representing eligibility or accepting a prize. No legal conclusion is asserted.
+
+### Fresh verification results
+
+- Backend: `.venv/bin/python -m pytest -q` — **24 passed**, one upstream Starlette/httpx deprecation warning. `compileall` passed for source, tests, and scripts.
+- Frontend: `npm test` — **2 passed**; `npm run build` — passed (TypeScript + Vite); `npm audit --audit-level=moderate` — **0 vulnerabilities** after Vitest upgrade.
+- QNX portable core: `make -C qnx clean host-test host-self-test` — **10 C tests passed**; self-test explicitly reported host simulation and no QNX execution/actuation. QNX cross-build attempt still stops because `qnxsdp-env.sh` and qcc are absent.
+- Local integration: FastAPI health worked directly and through Vite's `/api` proxy; the WebSocket demo streamed 18 frames across two vehicles, fleet/event snapshots were retrievable, risk rose and TTC fell as expected. This was Linux/mock execution, not QEMU or QNX execution.
+- npm dependency audit and CI workflow are present. No Python dependency security audit has been run. Backend currently has no auth or durable storage and is localhost development only.
+
+### Git and remaining scope
+
+- Restored the actual Git metadata by cloning the public repository's feature branch and attaching that metadata to the matching workspace tree. Current local branch is `feat/qnx-runtime-integration`; upstream branch exists and has previous V2V freshness commits. Work from this phase is still uncommitted/unpushed at this record. Use scoped commits and normal fast-forward pushes after fresh tests; never force-push.
+- Actual QNX target compilation/runtime, target-specific QNX IPC and sensor adapter, radio-backed V2X interoperability/security, validated real-driving ML data, real YOLO inference, auth, durable event storage, HIL/timing/safety-case evidence, and the public under-three-minute demonstration video are not complete.
+- Next: finish repository docs and final tests; commit and push this milestone; then prepare/launch the Ubuntu 24.04 VM as far as possible before the owner's manual QNX Software Center sign-in/license step. Do not claim a full QNX hackathon submission until genuine QNX build/run evidence and a public demo video exist.
+
+## 15. Execution Phase 3 — verification and handoff refresh (2026-12-13)
+
+- Refreshed `PROJECT_PROMPT.md` to reflect the actual multi-vehicle, WebSocket, synthetic-model, test, Git, and QNX status. Updated `tools/qnx/README.md` with the Docker inspection result, official ISO download/hash, slow TCG VM limitation, and owner's manual QNX Software Center step. Fixed the backend CI editable-install path to `./backend[dev]`.
+- Backend verification was rerun from the checked-in project environment: **24 tests passed** and Python compileall passed. Frontend: **2 tests passed**, TypeScript/Vite production build passed, and npm audit reported **0 vulnerabilities**. `git diff --check`, launcher/build-script shell syntax, and portable C host tests passed.
+- End-to-end local check: started FastAPI on localhost, confirmed `/api/v1/health` reported `adapter_mode=mock` and `qnx_execution=false`, and ran the synthetic two-vehicle WebSocket producer. It emitted 18 vehicle frames; advisory risk increased and TTC reached 0.00 s as simulated paths intersected. The server was stopped after the check.
+- `make qnx-build` was attempted and exited with the documented SDK-not-found error. This confirms the guarded build script fails closed; it is not a QNX compilation result. The Ubuntu 24.04 ISO remains downloaded and checksum-verified, but its VM is not yet booted. The owner must use VNC/official QNX Software Center and personally complete account/license prompts; do not send credentials to the agent.
+- CI workflow syntax was not independently parsed because no YAML parser is installed; the install path was reviewed and corrected. No Python dependency vulnerability audit has been run. GitHub Actions will provide the configured CI run after push.
+- Work is ready for a normal commit and push to `feat/qnx-runtime-integration`; remote history must remain fast-forward-only. QNX-target build/runtime, production V2X security, authenticated service, durable storage, real-world ML validation, real sensors/camera, HIL/safety evidence, and public demo video are outstanding. This is an integrated host simulation prototype, not a completed QNX hackathon submission.

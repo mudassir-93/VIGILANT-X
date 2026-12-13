@@ -1,0 +1,23 @@
+{
+  "model_id": "synthetic-logistic-v1",
+  "feature_order": [
+    "gps_uncertainty",
+    "lateral_dynamics",
+    "yaw_dynamics",
+    "vision_supplement"
+  ],
+  "coefficients": [
+    -2.8403707675194894,
+    3.2765865821891804,
+    3.5903213890837335,
+    3.7564166946623825,
+    -0.15396676301268497
+  ],
+  "training_samples": 480,
+  "validation_samples": 120,
+  "validation_accuracy": 0.8833333333333333,
+  "validation_brier_score": 0.08986309119703449,
+  "dataset": "deterministic synthetic feature grid; no real vehicle or crash data",
+  "label_rubric": "high-risk synthetic label if any GPS-uncertainty, lateral-dynamics, or yaw feature >= 0.75",
+  "advisory_only": true
+}

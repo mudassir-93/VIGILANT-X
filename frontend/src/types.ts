@@ -1,9 +1,13 @@
 export type RiskLevel = "low" | "guarded" | "elevated" | "high";
+export type AdapterMode = "mock" | "qnx";
 
 export interface RiskEvidence {
   source: string;
   score: number;
   explanation: string;
+  time_to_collision_s?: number | null;
+  distance_m?: number | null;
+  closest_approach_m?: number | null;
 }
 
 export interface RiskAssessment {
@@ -19,7 +23,8 @@ export interface RiskAssessment {
 
 export interface TelemetryAccepted {
   status: "accepted";
-  adapter_mode: "mock";
+  adapter_mode: AdapterMode;
+  qnx_execution: boolean;
   frame: {
     schema_version: "1.0";
     vehicle_id: string;
@@ -44,8 +49,38 @@ export interface TelemetryAccepted {
       observed_at: string;
       valid: boolean;
     };
-    vision: Array<{ class_name: string; confidence: number; range_m?: number | null }>;
-    v2v_peers: Array<{ peer_id: string; authenticated: boolean }>;
+    vision: Array<{
+      class_name: string;
+      confidence: number;
+      range_m?: number | null;
+      bearing_deg?: number | null;
+      observed_at: string;
+    }>;
+    v2v_peers: Array<{
+      peer_id: string;
+      latitude_deg: number;
+      longitude_deg: number;
+      speed_mps: number;
+      course_deg: number;
+      observed_at: string;
+      authenticated: boolean;
+    }>;
   };
   risk: RiskAssessment;
+}
+
+export interface FleetSnapshot {
+  type: "fleet_snapshot";
+  adapter_mode: AdapterMode;
+  qnx_execution: boolean;
+  vehicles: TelemetryAccepted[];
+  recent_events: Array<{
+    vehicle_id: string;
+    sequence: number;
+    observed_at: string;
+    risk_level: RiskLevel;
+    risk_score: number;
+    time_to_collision_s: number | null;
+  }>;
+  event_count: number;
 }
