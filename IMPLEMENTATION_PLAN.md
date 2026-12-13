@@ -249,13 +249,13 @@ Milestones are ordered by dependency, not calendar duration. Estimate after M0 e
 - Host remains Ubuntu 26.04.1 x86_64, which is outside the SDP 8.0.6 documented Ubuntu host list. QNX installation was not forced here. No QNX SDK/compiler/environment/image was found. Docker daemon/API access is denied, so any existing container SDK cannot be inspected from this session. Expose the already-installed supported-host SDK/container mount; do not reinstall or request credentials.
 - QEMU 10.2.1 works in TCG without `/dev/kvm`; only the QMP machine smoke check has run. No legal QNX image is available, so there is no QNX guest boot evidence.
 - Backend and frontend dependency suites remain blocked by unavailable packages and failed external package/DNS resolution. Existing attempted pytest/Vitest/TypeScript commands failed for missing tools/dependencies; they are not passing tests.
-- The workspace `.git` path is empty and read-only, so local commits are unavailable. The connected GitHub integration previously showed `mudassir-93/VIGILANT-X` as public, empty, default `main`, with push/admin access. Recheck repository tree and refs before any first commit; preserve any newly present remote history. Publish a meaningful baseline on `main`, then use `feat/qnx-safety-core` for the C-core milestone with expected-SHA, non-force ref updates. Verify GitHub contents after publishing.
-- Apache-2.0 is now present locally. No GitHub contents are published yet. Branches/commits must be confirmed through the connected integration before reporting them as created.
+- The workspace `.git` path is empty and read-only, so local commits are unavailable. Through the connected GitHub integration, confirmed `mudassir-93/VIGILANT-X` was public and empty before publishing. Created a README initialization commit, then fast-forwarded `main` with a full project snapshot at `07212f86f9710132baebf619a8704e0c5859c392`; no existing remote history was overwritten. The snapshot includes the project license, plans, source, tests, and setup docs. Fetched back and verified the key files (`LICENSE`, `PROJECT_PROMPT.md`, `IMPLEMENTATION_PLAN.md`, `qnx/src/safety_engine.c`, `qnx/tools/build-qnx.sh`, `README.md`).
+- Created `feat/qnx-runtime-integration` from `main` for the next milestone. Continue to inspect remote refs and use expected-SHA, non-force updates. Do not claim the branch contains distinct implementation commits until those are made.
+- Apache-2.0 is present locally and on `main`; repository visibility is public. QNX license compatibility for event prizes remains unresolved and is documented.
 
 ### Next executable work
 
-1. Recheck remote repo metadata, branch list, and root tree; publish current project files without overwriting history.
-2. Create/use a feature branch for the QNX C safety core; publish and verify files with meaningful commit messages and fast-forward updates.
-3. Resume backend/frontend testing once dependencies are available; do not mask failures.
-4. Integrate multi-vehicle scenario state through backend, WebSocket, and dashboard; keep runtime/provenance labels explicit.
-5. Compile with real QNX SDP 8.0 and boot a legally obtained generated QEMU image only after SDK access is exposed; capture compiler/version, target, image, and runtime evidence.
+1. Continue development on `feat/qnx-runtime-integration`; use meaningful milestone commits and fast-forward updates.
+2. Resume backend/frontend testing once dependencies are available; do not mask failures.
+3. Integrate multi-vehicle scenario state through backend, WebSocket, and dashboard; keep runtime/provenance labels explicit.
+4. Compile with real QNX SDP 8.0 and boot a legally obtained generated QEMU image only after SDK access is exposed; capture compiler/version, target, image, and runtime evidence.
