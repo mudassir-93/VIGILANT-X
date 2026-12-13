@@ -31,10 +31,12 @@ fi
 
 exec qemu-system-x86_64 \
   -name vigilant-x-qnx-dev-ubuntu-24.04 \
-  -machine pc-q35-10.2,accel=tcg \
-  -cpu qemu64 \
+  -machine pc-q35-10.2 \
+  -accel tcg,thread=multi \
+  -cpu max \
   -smp 2 \
   -m 4096 \
+  -vga virtio \
   -drive "file=$disk,if=virtio,format=qcow2" \
   "${boot_args[@]}" \
   -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2224-:22 \
