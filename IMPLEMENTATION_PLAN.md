@@ -259,3 +259,9 @@ Milestones are ordered by dependency, not calendar duration. Estimate after M0 e
 2. Resume backend/frontend testing once dependencies are available; do not mask failures.
 3. Integrate multi-vehicle scenario state through backend, WebSocket, and dashboard; keep runtime/provenance labels explicit.
 4. Compile with real QNX SDP 8.0 and boot a legally obtained generated QEMU image only after SDK access is exposed; capture compiler/version, target, image, and runtime evidence.
+
+### Follow-on V2V freshness change
+
+- On `feat/qnx-runtime-integration`, the advisory FastAPI V2V agent now excludes unauthenticated peers, peer timestamps more than one second behind the frame timestamp, future timestamps, and timestamps that cannot be compared because one is timezone-aware and the other is naive. The one-second limit is a provisional simulation policy, not a production or safety-certified threshold.
+- Added backend tests for stale and future peer timestamps. `python3 -m compileall -q backend/src backend/tests` passed. `python3 -m pytest` was attempted but could not start because pytest is not installed (`No module named pytest`); prior package/DNS access remains unavailable. The tests are authored, not passing evidence.
+- This backend filter is advisory. The QNX C core separately has fixed-size age limits for V2V records. Production protocol authentication, clock trust/synchronization, and safety-approved freshness limits remain open.
