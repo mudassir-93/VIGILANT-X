@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -98,6 +98,36 @@ def test_v2v_closing_peer_gets_advisory_collision_score() -> None:
     v2v = next(item for item in assessment.evidence if item.source == "v2v_proximity")
     assert v2v.score > 0
     assert "time-to-contact" in v2v.explanation
+
+
+def test_v2v_stale_peer_does_not_contribute_risk() -> None:
+    frame = make_frame(v2v_peers=[{
+        "peer_id": "stale-peer",
+        "latitude_deg": 33.70009,
+        "longitude_deg": 73.0,
+        "speed_mps": 0.0,
+        "course_deg": 0.0,
+        "observed_at": (datetime.now(UTC) - timedelta(seconds=2)).isoformat(),
+        "authenticated": True,
+    }])
+
+    assessment = MockSafetyEngineAdapter().assess(frame)
+    assert all(item.source != "v2v_proximity" for item in assessment.evidence)
+
+
+def test_v2v_future_timestamp_does_not_contribute_risk() -> None:
+    frame = make_frame(v2v_peers=[{
+        "peer_id": "future-peer",
+        "latitude_deg": 33.70009,
+        "longitude_deg": 73.0,
+        "speed_mps": 0.0,
+        "course_deg": 0.0,
+        "observed_at": (datetime.now(UTC) + timedelta(seconds=2)).isoformat(),
+        "authenticated": True,
+    }])
+
+    assessment = MockSafetyEngineAdapter().assess(frame)
+    assert all(item.source != "v2v_proximity" for item in assessment.evidence)
 
 
 def test_adaptive_policy_retains_some_prior_risk_without_lowering_raw_risk() -> None:
